@@ -97,7 +97,7 @@ layout: default
   </div>
 
   <div class="related-block">
-    {% assign others = site.games | where_exp: "g", "g.url != page.url and g.title != ''" | sort: "date" | reverse %}
+    {% assign others = site.games | where_exp: "g", "g.url != page.url" | where_exp: "g", "g.title != ''" | sort: "date" | reverse %}
     <div class="section-head">
       <h3>Game lainnya</h3>
       <span class="section-sub">{{ others | size }} game lain</span>
