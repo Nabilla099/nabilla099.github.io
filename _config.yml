@@ -1,12 +1,7 @@
 title: Kh
 description: "Koleksi game Java J2ME hasil terjemahan ke Bahasa Indonesia."
 baseurl: ""
-url: ""
-
-# Ganti "username" dengan username GitHub kamu, dan "repo" dengan nama repo-nya
-# kalau situs ini dipasang di https://username.github.io/repo/
-# Kalau situs ini dipasang langsung di https://username.github.io (repo bernama username.github.io),
-# baseurl DIKOSONGKAN seperti di atas.
+url: "https://nabilla099.github.io"
 
 collections:
   games:
@@ -26,6 +21,8 @@ plugins:
 
 exclude:
   - README.md
+  - PERBAIKAN.md
+  - TEMPLATE-game.md.txt
   - add_game.sh
   - Gemfile
   - Gemfile.lock
