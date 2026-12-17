@@ -2,6 +2,7 @@
 layout: default
 title: Beranda
 ---
+{% assign games = site.games | where_exp: "g", "g.title != ''" | sort: "date" | reverse %}
 <section class="hero">
   <div class="wrap hero-inner">
     <div class="hero-copy">
@@ -10,17 +11,15 @@ title: Beranda
       <p class="lead">Kumpulan game Java yang aku terjemahkan sendiri, lengkap dengan screenshot dan deskripsi tiap game — biar makin nyaman dimainkan tanpa perlu translate manual lagi.</p>
 
       <div class="hero-search">
-        <input type="search" id="game-search" placeholder="Cari game, misalnya: racing, ninja, RPG...">
+        <input type="search" id="game-search" placeholder="Cari game, misalnya: racing, ninja, RPG..." aria-label="Cari game">
       </div>
 
       <div class="hero-stats">
-        <div class="stat"><strong>{{ site.games | size }}+</strong><span>Game tersedia</span></div>
+        <div class="stat"><strong>{{ games | size }}+</strong><span>Game tersedia</span></div>
         <div class="stat"><strong>100%</strong><span>Bahasa Indonesia</span></div>
         {% assign all_cats_str = "" %}
-        {% for g in site.games %}{% if g.category %}{% assign all_cats_str = all_cats_str | append: "," | append: g.category %}{% endif %}{% endfor %}
-        {% assign all_cats_str = all_cats_str | replace: ", ", "," %}
-        {% assign all_cats_raw = all_cats_str | split: "," %}
-        {% assign all_cats = all_cats_raw | uniq | sort %}
+        {% for g in games %}{% if g.category %}{% assign all_cats_str = all_cats_str | append: "," | append: g.category %}{% endif %}{% endfor %}
+        {% assign all_cats = all_cats_str | replace: ", ", "," | split: "," | uniq | sort %}
         <div class="stat"><strong>{{ all_cats | size }}</strong><span>Kategori game</span></div>
       </div>
     </div>
@@ -37,12 +36,12 @@ title: Beranda
 
 <script type="application/json" id="hero-games-data">
 [
-{% for game in site.games %}
+{% for game in games %}
 {% capture shot_src %}{% if game.screenshot contains '://' %}{{ game.screenshot }}{% else %}{{ game.screenshot | relative_url }}{% endif %}{% endcapture %}
 {
   "title": {{ game.title | jsonify }},
   "url": {{ game.url | relative_url | jsonify }},
-  "screenshot": {{ shot_src | jsonify }}
+  "screenshot": {{ shot_src | strip | jsonify }}
 }{% unless forloop.last %},{% endunless %}
 {% endfor %}
 ]
@@ -53,30 +52,28 @@ title: Beranda
     <h2>Kategori</h2>
   </div>
   <div class="chip-filter" id="chip-filter">
-    <button class="chip-btn active" data-filter="all">Semua</button>
-    {% assign all_cats_str2 = "" %}
-    {% for g in site.games %}{% if g.category %}{% assign all_cats_str2 = all_cats_str2 | append: "," | append: g.category %}{% endif %}{% endfor %}
-    {% assign all_cats_str2 = all_cats_str2 | replace: ", ", "," %}
-    {% assign cats = all_cats_str2 | split: "," | uniq | sort %}
-    {% for c in cats %}
-      {% if c != "" %}<button class="chip-btn" data-filter="{{ c }}">{{ c }}</button>{% endif %}
+    <button type="button" class="chip-btn active" data-filter="all">Semua</button>
+    {% for c in all_cats %}
+      {% assign cat_name = c | strip %}
+      {% if cat_name != "" %}<button type="button" class="chip-btn" data-filter="{{ cat_name | escape }}">{{ cat_name }}</button>{% endif %}
     {% endfor %}
   </div>
 
   <div class="section-head">
     <h2>Koleksi Game</h2>
-    <span class="section-sub">{{ site.games | size }} game ditemukan</span>
+    <span class="section-sub" id="result-count">{{ games | size }} game ditemukan</span>
   </div>
 
-  <div class="game-grid">
-    {% assign games = site.games | sort: 'date' | reverse %}
+  <div class="game-grid" id="game-grid">
     {% for game in games %}
     {% assign game_cats_str = game.category | default: "" | replace: ", ", "," %}
-    <a class="game-card" href="{{ game.url | relative_url }}" data-search="{{ game.title }} {{ game.category }}" data-category="{{ game_cats_str }}">
+    <a class="game-card" href="{{ game.url | relative_url }}"
+       data-search="{{ game.title | append: ' ' | append: game.category | downcase | escape }}"
+       data-category="{{ game_cats_str | escape }}">
       {% capture card_src %}{% if game.screenshot contains '://' %}{{ game.screenshot }}{% else %}{{ game.screenshot | relative_url }}{% endif %}{% endcapture %}
       <div class="phone-frame">
-        <div class="screen" style="background-image:url('{{ card_src }}')">
-          <img src="{{ card_src }}" alt="Screenshot {{ game.title }}" loading="lazy">
+        <div class="screen">
+          <img src="{{ card_src | strip }}" alt="Screenshot {{ game.title | escape }}" loading="lazy">
           <span class="watermark">Nabilla Kh</span>
           <span class="protect-layer"></span>
         </div>
@@ -89,9 +86,9 @@ title: Beranda
         <div class="meta">
           {% if game.resolution %}<span>{{ game.resolution }}</span>{% endif %}
           {% assign game_cats = game_cats_str | split: "," %}
-          {% for gc in game_cats %}{% if gc != "" %}<span>{{ gc }}</span>{% endif %}{% endfor %}
+          {% for gc in game_cats %}{% assign gc_name = gc | strip %}{% if gc_name != "" %}<span>{{ gc_name }}</span>{% endif %}{% endfor %}
         </div>
-        <p class="desc">{{ game.description }}</p>
+        <p class="desc">{{ game.description | strip_newlines | truncate: 220 | escape }}</p>
         <span class="open-link">Lihat detail →</span>
       </div>
     </a>
