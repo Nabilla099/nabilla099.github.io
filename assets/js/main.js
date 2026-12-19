@@ -21,9 +21,9 @@ function initSplash() {
   const splash = document.getElementById("splash");
   if (!splash) return;
   const hide = () => splash.classList.add("splash-hide");
-  if (document.readyState === "complete") setTimeout(hide, 350);
-  else window.addEventListener("load", () => setTimeout(hide, 350), { once: true });
-  setTimeout(hide, 2200); // jaga-jaga aset lambat
+  if (document.readyState === "complete") setTimeout(hide, 120);
+  else window.addEventListener("load", () => setTimeout(hide, 120), { once: true });
+  setTimeout(hide, 1200); // jaga-jaga aset lambat
   // Bug lama: balik via tombol Back (bfcache) splash muncul lagi dan tidak
   // pernah hilang. Sekarang selalu disembunyikan saat halaman tampil lagi.
   window.addEventListener("pageshow", hide);
@@ -161,12 +161,16 @@ function initCatalog() {
     renderPagination(totalPages);
   }
 
+  let searchTimer = 0;
   searchInput?.addEventListener("input", () => {
-    if (searchInput.value.trim()) {
-      chips.forEach((c) => c.classList.toggle("active", c.getAttribute("data-filter") === "all"));
-    }
-    currentPage = 1;
-    update();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      if (searchInput.value.trim()) {
+        chips.forEach((c) => c.classList.toggle("active", c.getAttribute("data-filter") === "all"));
+      }
+      currentPage = 1;
+      update();
+    }, 140);
   });
   chips.forEach((chip) => chip.addEventListener("click", () => {
     chips.forEach((c) => c.classList.remove("active"));
@@ -289,6 +293,7 @@ function initHeroStack() {
       img.src = g.screenshot;
       img.alt = g.title;
       img.loading = "lazy";
+      img.decoding = "async";
       img.addEventListener("error", () => { a.style.display = "none"; });
       const wm = document.createElement("span");
       wm.className = "watermark";
@@ -298,7 +303,13 @@ function initHeroStack() {
     });
   }
   render();
-  if (!reduce) setInterval(render, 4500);
+  if (!reduce) {
+    let heroVisible = true;
+    if ("IntersectionObserver" in window)
+      new IntersectionObserver((es) => { heroVisible = es[0].isIntersecting; })
+        .observe(wrap);
+    setInterval(() => { if (!document.hidden && heroVisible) render(); }, 9000);
+  }
 }
 
 /* ---------- Gambar gagal dimuat ---------- */
@@ -327,12 +338,16 @@ function initReveal() {
       !("IntersectionObserver" in window)) return;
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      el.classList.add("in");
+      io.unobserve(el);
+      setTimeout(() => { el.style.transitionDelay = ""; }, 700);
     });
   }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
   els.forEach((el, i) => {
     el.classList.add("reveal");
-    el.style.transitionDelay = (i % 4) * 60 + "ms";
+    el.style.transitionDelay = (i % 4) * 45 + "ms";
     io.observe(el);
   });
   // Jaga-jaga: jangan sampai ada yang tersembunyi selamanya.
@@ -378,7 +393,7 @@ function initScrollFx() {
     ticking = true;
     requestAnimationFrame(() => {
       const max = document.documentElement.scrollHeight - innerHeight;
-      bar.style.width = (max > 0 ? (scrollY / max) * 100 : 0) + "%";
+      bar.style.transform = "scaleX(" + (max > 0 ? Math.min(1, scrollY / max) : 0) + ")";
       header?.classList.toggle("scrolled", scrollY > 24);
       top.classList.toggle("show", scrollY > 600);
       ticking = false;
@@ -434,13 +449,19 @@ function initCountUp() {
 function initTilt() {
   if (REDUCED || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
   document.querySelectorAll(".game-card").forEach((card) => {
+    let raf = 0;
     card.addEventListener("pointermove", (e) => {
-      const r = card.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      card.classList.add("tilting");
-      card.style.transform =
-        `translateY(-6px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`;
+      if (raf) return;
+      const cx = e.clientX, cy = e.clientY;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const r = card.getBoundingClientRect();
+        const x = (cx - r.left) / r.width - 0.5;
+        const y = (cy - r.top) / r.height - 0.5;
+        card.classList.add("tilting");
+        card.style.transform =
+          `translateY(-5px) rotateX(${(-y * 4).toFixed(2)}deg) rotateY(${(x * 4).toFixed(2)}deg)`;
+      });
     });
     card.addEventListener("pointerleave", () => {
       card.classList.remove("tilting");
@@ -477,7 +498,7 @@ function initCarouselAuto() {
     const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
     const next = (i + 1) % track.children.length;
     track.scrollTo({ left: next * track.clientWidth, behavior: "smooth" });
-  }, 4200);
+  }, 6500);
 }
 
 /* Kartu muncul berurutan tiap hasil cari/filter/pagination berubah */
@@ -489,15 +510,20 @@ function initCardPop() {
     if (busy) return;
     if (first) { first = false; return; } // muat awal pakai reveal scroll
     busy = true;
-    let n = 0;
-    grid.querySelectorAll(".game-card").forEach((c) => {
-      if (c.style.display === "none") return;
-      c.classList.remove("pop");
-      void c.offsetWidth;
-      c.style.animationDelay = Math.min(n++, 8) * 45 + "ms";
-      c.classList.add("pop");
-    });
-    requestAnimationFrame(() => { busy = false; });
+    const visible = Array.from(grid.querySelectorAll(".game-card"))
+      .filter((c) => c.style.display !== "none");
+    visible.forEach((c) => c.classList.remove("pop"));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      visible.forEach((c, n) => {
+        c.style.animationDelay = Math.min(n, 8) * 40 + "ms";
+        c.classList.add("pop");
+        setTimeout(() => {
+          c.classList.remove("pop");
+          c.style.animationDelay = "";
+        }, 1000);
+      });
+      busy = false;
+    }));
   };
   new MutationObserver(pop).observe(grid, {
     attributes: true, subtree: true, attributeFilter: ["style"],

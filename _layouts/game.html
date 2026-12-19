@@ -14,7 +14,7 @@ layout: default
             {% for shot in shots %}
               {% capture slide_src %}{% if shot contains '://' %}{{ shot }}{% else %}{{ shot | relative_url }}{% endif %}{% endcapture %}
               <div class="ig-slide">
-                <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }} {{ forloop.index }}" loading="lazy">
+                <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }} {{ forloop.index }}" loading="lazy" decoding="async">
                 <span class="watermark">Nabilla Kh</span>
                 <span class="protect-layer"></span>
                 <button type="button" class="preview-btn" data-preview-src="{{ slide_src | strip }}" aria-label="Perbesar screenshot">
@@ -25,7 +25,7 @@ layout: default
           {% elsif page.screenshot %}
             {% capture slide_src %}{% if page.screenshot contains '://' %}{{ page.screenshot }}{% else %}{{ page.screenshot | relative_url }}{% endif %}{% endcapture %}
             <div class="ig-slide">
-              <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }}" loading="lazy">
+              <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }}" loading="lazy" decoding="async">
               <span class="watermark">Nabilla Kh</span>
               <span class="protect-layer"></span>
               <button type="button" class="preview-btn" data-preview-src="{{ slide_src | strip }}" aria-label="Perbesar screenshot">
@@ -108,7 +108,7 @@ layout: default
         {% capture rel_src %}{% if game.screenshot contains '://' %}{{ game.screenshot }}{% else %}{{ game.screenshot | relative_url }}{% endif %}{% endcapture %}
         <div class="phone-frame">
           <div class="screen">
-            <img src="{{ rel_src | strip }}" alt="Screenshot {{ game.title | escape }}" loading="lazy">
+            <img src="{{ rel_src | strip }}" alt="Screenshot {{ game.title | escape }}" loading="lazy" decoding="async">
             <span class="watermark">Nabilla Kh</span>
             <span class="protect-layer"></span>
           </div>

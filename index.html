@@ -8,7 +8,7 @@ title: Beranda
     <div class="hero-copy">
       <span class="eyebrow">Java • J2ME • Terjemahan Indonesia</span>
       <h1>Game Java J2ME, sudah <span>diterjemahkan</span> ke Bahasa Indonesia</h1>
-      <p class="lead">Kumpulan game Java yang aku terjemahkan sendiri, lengkap dengan screenshot dan deskripsi tiap game — biar makin nyaman dimainkan tanpa perlu translate manual lagi.</p>
+      <p class="lead">Kumpulan game Java yang aku terjemahkan sendiri, lengkap dengan screenshot dan deskripsi tiap game — biar makin nyaman dimainkan.</p>
 
       <div class="hero-search">
         <input type="search" id="game-search" placeholder="Cari game, misalnya: racing, ninja, RPG..." aria-label="Cari game">
@@ -34,7 +34,7 @@ title: Beranda
   </div>
 </section>
 
-<div class="marquee" aria-hidden="true"><div class="marquee-track"><span>♥ GAME JAVA J2ME</span><span>✦ TERJEMAHAN BAHASA INDONESIA</span><span>♥ TANPA TRANSLATE MANUAL</span><span>✦ SCREENSHOT + DESKRIPSI LENGKAP</span><span>♥ GAME JAVA J2ME</span><span>✦ TERJEMAHAN BAHASA INDONESIA</span><span>♥ TANPA TRANSLATE MANUAL</span><span>✦ SCREENSHOT + DESKRIPSI LENGKAP</span></div></div>
+<div class="marquee" aria-hidden="true"><div class="marquee-track"><span>♥ GAME JAVA J2ME</span><span>✦ TERJEMAHAN BAHASA INDONESIA</span><span>♥ SIAP DIMAINKAN</span><span>✦ SCREENSHOT + DESKRIPSI LENGKAP</span><span>♥ GAME JAVA J2ME</span><span>✦ TERJEMAHAN BAHASA INDONESIA</span><span>♥ SIAP DIMAINKAN</span><span>✦ SCREENSHOT + DESKRIPSI LENGKAP</span></div></div>
 
 <script type="application/json" id="hero-games-data">
 [
@@ -75,7 +75,7 @@ title: Beranda
       {% capture card_src %}{% if game.screenshot contains '://' %}{{ game.screenshot }}{% else %}{{ game.screenshot | relative_url }}{% endif %}{% endcapture %}
       <div class="phone-frame">
         <div class="screen">
-          <img src="{{ card_src | strip }}" alt="Screenshot {{ game.title | escape }}" loading="lazy">
+          <img src="{{ card_src | strip }}" alt="Screenshot {{ game.title | escape }}" loading="lazy" decoding="async" fetchpriority="low">
           <span class="watermark">Nabilla Kh</span>
           <span class="protect-layer"></span>
         </div>
