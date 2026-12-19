@@ -353,3 +353,122 @@ button{font:inherit}
   .screen img,.ig-slide img,.lightbox-img,.stack-phone img{opacity:1}
   .scroll-progress{display:none}
 }
+
+/* ============================================================
+   Showcase hero bergantian + splash lebih lama (19 Des 2026)
+   ============================================================ */
+/* ---------- splash masuk web ---------- */
+.splash{background:
+  radial-gradient(420px 320px at 18% 12%,rgba(255,199,230,.75),transparent 70%),
+  radial-gradient(460px 340px at 85% 88%,rgba(255,158,210,.55),transparent 70%),
+  linear-gradient(160deg,#fff,var(--pink-pale));
+  transition:opacity .55s ease,transform .55s cubic-bezier(.22,1,.36,1),visibility .55s;
+  animation:splashFailsafe .6s ease 4.5s forwards}
+@keyframes splashFailsafe{to{opacity:0;visibility:hidden}}
+.splash-hide{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-26px)}
+.splash-inner{display:grid;justify-items:center;gap:6px;padding:24px;text-align:center;
+  transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .55s}
+.splash-hide .splash-inner{transform:scale(.94) translateY(10px);opacity:0}
+.splash-orbit{position:relative;width:168px;height:168px;display:grid;place-items:center}
+.splash-ring{width:164px;height:164px;border-width:3px;animation:spin 7s linear infinite}
+.splash-mark{width:108px;height:108px;font-size:60px;border-radius:34px;
+  animation:splashPop .85s cubic-bezier(.2,1.5,.35,1) both,splashFloat 1.7s ease-in-out .85s infinite alternate}
+@keyframes splashPop{0%{opacity:0;transform:scale(.4) rotate(-14deg)}60%{opacity:1;transform:scale(1.08) rotate(4deg)}100%{opacity:1;transform:scale(1) rotate(-3deg)}}
+@keyframes splashFloat{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-8px) rotate(2deg)}}
+.splash-heart{position:absolute;color:var(--pink-hot);opacity:0;animation:splashHeart 1.9s ease-out both}
+.splash-heart.h1{left:6px;bottom:26px;font-size:20px;animation-delay:.25s}
+.splash-heart.h2{right:2px;bottom:44px;font-size:15px;color:var(--pink);animation-delay:.5s}
+.splash-heart.h3{left:22px;top:6px;font-size:14px;color:var(--pink);animation-delay:.75s}
+.splash-heart.h4{right:20px;top:0;font-size:18px;animation-delay:.95s}
+@keyframes splashHeart{0%{opacity:0;transform:translateY(14px) scale(.6)}35%{opacity:.95}100%{opacity:.25;transform:translateY(-26px) scale(1.1) rotate(12deg)}}
+.splash-name{font:800 40px/1 var(--f-d);color:var(--pink-deep);animation:fadeUp .6s ease .35s both}
+.splash-tag{margin:0;font:700 13px var(--f-b);color:var(--muted);animation:fadeUp .6s ease .5s both}
+.splash-load{width:190px;height:8px;margin-top:14px;border-radius:99px;background:#fff;
+  border:var(--b);overflow:hidden;animation:fadeUp .6s ease .6s both}
+.splash-load span{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(92deg,var(--pink),var(--pink-hot));
+  transform:scaleX(0);transform-origin:0 50%;
+  animation:splashBar 1.55s cubic-bezier(.3,.7,.3,1) .15s forwards}
+@keyframes splashBar{0%{transform:scaleX(0)}55%{transform:scaleX(.68)}100%{transform:scaleX(1)}}
+.splash-dots{display:flex;gap:7px;margin-top:10px}
+.splash-dots i{width:8px;height:8px;border-radius:50%;background:var(--pink-hot);
+  animation:splashDot .9s ease-in-out infinite}
+.splash-dots i:nth-child(2){animation-delay:.15s;background:var(--pink)}
+.splash-dots i:nth-child(3){animation-delay:.3s;background:var(--pink-soft)}
+@keyframes splashDot{0%,100%{transform:translateY(0) scale(1);opacity:.55}50%{transform:translateY(-7px) scale(1.15);opacity:1}}
+/* hero masuk berurutan SETELAH splash (beranda ±1,8 dtk) */
+html.splash-on .hero-copy>*{animation-delay:1.72s}
+html.splash-on .hero-copy>*:nth-child(2){animation-delay:1.8s}
+html.splash-on .hero-copy>*:nth-child(3){animation-delay:1.88s}
+html.splash-on .hero-copy>*:nth-child(4){animation-delay:1.96s}
+html.splash-on .hero-copy>*:nth-child(5){animation-delay:2.04s}
+html.splash-on .showcase{animation:fadeUp .8s cubic-bezier(.22,1,.36,1) 1.86s both}
+@media(prefers-reduced-motion:reduce){
+  html.splash-on .hero-copy>*,html.splash-on .showcase{animation:none!important}
+  .splash{animation:none}
+}
+/* ---------- showcase foto bergantian ---------- */
+.hero-visual{min-height:0;overflow:visible}
+.showcase{position:relative;width:min(400px,100%);margin-inline:auto}
+.showcase::before{content:"";position:absolute;left:50%;top:44%;width:330px;height:330px;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,158,210,.5),rgba(255,199,230,.22) 58%,transparent 72%)}
+.showcase::after{content:"✦";position:absolute;right:4%;top:2%;font-size:20px;color:var(--pink-hot);opacity:.65}
+.showcase-stage{position:relative;height:400px}
+.show-card{position:absolute;left:50%;top:8px;width:min(238px,60%);aspect-ratio:3/4;
+  border:5px solid #fff;border-radius:30px;overflow:hidden;display:block;text-decoration:none;
+  background:linear-gradient(165deg,var(--pink-pale),#fff);
+  box-shadow:0 20px 42px rgba(216,27,122,.24);
+  transition:transform .85s cubic-bezier(.22,1,.36,1),opacity .85s ease;
+  will-change:transform}
+.show-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  pointer-events:none;-webkit-touch-callout:none;user-select:none;
+  transition:opacity .4s ease,transform 3.6s ease}
+.show-card img.swap-out{opacity:0}
+.show-card .show-notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);
+  width:54px;height:7px;border-radius:99px;background:rgba(61,34,51,.16);z-index:2}
+.show-card .show-title{position:absolute;left:0;right:0;bottom:0;z-index:2;
+  padding:30px 14px 12px;color:#fff;font:800 17px/1.2 var(--f-d);text-align:center;
+  background:linear-gradient(transparent,rgba(61,34,51,.72));
+  opacity:0;transform:translateY(10px);transition:opacity .5s ease .18s,transform .5s ease .18s;
+  overflow-wrap:anywhere}
+.pos-center{transform:translate(-50%,0) scale(1) rotate(0deg);z-index:3;opacity:1}
+.pos-left{transform:translate(-88%,26px) scale(.78) rotate(-7deg);z-index:2;opacity:.72}
+.pos-right{transform:translate(6%,26px) scale(.78) rotate(7deg);z-index:2;opacity:.72}
+.pos-center .show-title{opacity:1;transform:none}
+.pos-center img{transform:scale(1.045)}
+.show-card:focus-visible{outline:3px solid var(--pink-hot);outline-offset:3px}
+.showcase-bar{position:relative;z-index:4;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px}
+.showcase-btn{flex:none;width:42px;height:42px;border-radius:50%;border:var(--b);cursor:pointer;
+  background:#fff;color:var(--pink-deep);font:800 24px/1 var(--f-d);box-shadow:var(--sh-xs);
+  transition:transform .18s,background .18s}
+.showcase-btn:hover{background:var(--pink-pale);transform:scale(1.08)}
+.showcase-btn:active{transform:scale(.92)}
+.showcase-caption{display:flex;align-items:center;gap:8px;max-width:min(300px,68%);
+  background:#fff;border:var(--b);border-radius:999px;box-shadow:var(--sh-sm);
+  padding:10px 16px;text-decoration:none;font-weight:800;color:var(--ink);
+  transition:transform .18s}
+.showcase-caption:hover{transform:translateY(-2px)}
+.showcase-heart{color:var(--pink-hot);flex:none}
+.showcase-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.showcase-title.tick{animation:captionTick .5s cubic-bezier(.22,1,.36,1)}
+@keyframes captionTick{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.showcase-go{flex:none;color:var(--pink-deep);font-size:13px}
+.showcase-progress{position:relative;z-index:4;width:150px;height:5px;margin:12px auto 0;
+  border-radius:99px;background:rgba(255,255,255,.75);overflow:hidden}
+.showcase-progress span{display:block;height:100%;border-radius:99px;
+  background:linear-gradient(92deg,var(--pink),var(--pink-hot));
+  transform:scaleX(0);transform-origin:0 50%}
+.showcase-progress span.run{animation:showProgress 3.4s linear forwards}
+@keyframes showProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.showcase.held .showcase-progress span{animation-play-state:paused}
+@media(max-width:520px){
+  .showcase-stage{height:356px}
+  .show-card{width:min(212px,60%)}
+  .hero-visual{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){
+  .show-card,.show-card img,.show-card .show-title{transition:none!important}
+  .pos-center img{transform:none}
+}
+.show-card .watermark{top:10px;right:10px;bottom:auto}

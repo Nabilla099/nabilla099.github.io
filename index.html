@@ -25,10 +25,18 @@ title: Beranda
     </div>
 
     <div class="hero-visual">
-      <div class="stack-wrap" id="stack-wrap">
-        <div class="stack-phone phone-a"></div>
-        <div class="stack-phone phone-b"></div>
-        <div class="stack-phone phone-c"></div>
+      <div class="showcase" id="stack-wrap">
+        <div class="showcase-stage" id="showcase-stage" aria-label="Screenshot game bergantian"></div>
+        <div class="showcase-bar">
+          <button type="button" class="showcase-btn" id="showcase-prev" aria-label="Game sebelumnya">‹</button>
+          <a class="showcase-caption" id="showcase-caption" href="#koleksi">
+            <span class="showcase-heart" aria-hidden="true">♥</span>
+            <span class="showcase-title" id="showcase-title">Koleksi game</span>
+            <span class="showcase-go" aria-hidden="true">Lihat →</span>
+          </a>
+          <button type="button" class="showcase-btn" id="showcase-next" aria-label="Game berikutnya">›</button>
+        </div>
+        <div class="showcase-progress" aria-hidden="true"><span id="showcase-progress-fill"></span></div>
       </div>
     </div>
   </div>

@@ -18,19 +18,25 @@ document.addEventListener("DOMContentLoaded", () => {
   ].forEach((fn) => { try { fn(); } catch (e) { /* lanjut init lain */ } });
 });
 
-/* ---------- Splash: hilang cepat, lalu dibuang dari DOM ---------- */
+/* ---------- Splash masuk web: ±1,8 dtk beranda, lebih singkat di
+   halaman lain / reduced-motion / Save-Data, lalu dibuang dari DOM.
+   Pemilik minta loading "lebih sedikit lama dan lebih bagus"
+   (19 Des 2026) — sebelumnya cuma 450ms, nyaris tak terlihat. --- */
 function initSplash() {
   const splash = document.getElementById("splash");
   if (!splash) return;
+  const home = location.pathname === "/" || location.pathname.endsWith("/index.html");
+  const wait = (REDUCED || SAVE_DATA) ? 350 : home ? 1800 : 950;
   let gone = false;
   const hide = () => {
     if (gone) return;
     gone = true;
     splash.classList.add("splash-hide");
-    setTimeout(() => splash.remove(), 450);
+    setTimeout(() => splash.remove(), 650);
   };
-  setTimeout(hide, 450); // tidak menunggu semua gambar/font selesai
-  window.addEventListener("pageshow", hide); // tombol Back (bfcache)
+  setTimeout(hide, wait);
+  splash.addEventListener("click", hide); // ketuk = lewati
+  window.addEventListener("pageshow", (e) => { if (e.persisted) hide(); });
 }
 
 /* ---------- Menu mobile ---------- */
@@ -396,34 +402,38 @@ function initDownloadButtons() {
   });
 }
 
-/* ---------- Hero stack: 3 kartu atas, node tetap, crossfade halus ----------
-   Dulu: innerHTML diganti tiap 9 dtk -> animasi float restart dari nol
-   (kaku/melompat) + gambar muncul mendadak. Sekarang node tidak pernah
-   diganti; satu kartu berganti tiap 3,8 dtk dengan fade, gambar
-   berikutnya di-preload dulu, dan berhenti saat disentuh/hover/fokus. */
+/* ---------- Showcase hero: foto bergantian kiri-tengah-kanan ------
+   3 kartu node tetap (tidak dibuat ulang = tidak glitch), posisinya
+   berputar tiap 3,4 dtk: kanan -> tengah (besar + judul), tengah ->
+   kiri, kiri meluncur ke kanan sambil ganti foto berikutnya yang
+   sudah di-preload. Tombol ‹ › untuk geser manual. Berhenti saat
+   disentuh/hover/fokus, tab disembunyikan, atau di luar layar. */
 function initHeroStack() {
   const dataEl = document.getElementById("hero-games-data");
   const wrap = document.getElementById("stack-wrap");
-  if (!dataEl || !wrap) return;
+  const stage = document.getElementById("showcase-stage");
+  if (!dataEl || !wrap || !stage) return;
   let games;
   try { games = JSON.parse(dataEl.textContent); } catch (e) { return; }
   games = games.filter((g) => g.screenshot && g.url);
-  if (!games.length) return;
-  const pos = ["stack-phone phone-a", "stack-phone phone-b", "stack-phone phone-c"];
-  const shown = [];
-  const pick = () => {
-    const pool = games.filter((g) => !shown.includes(g.screenshot));
-    const src = pool.length ? pool : games;
-    return src[Math.floor(Math.random() * src.length)];
-  };
+  // acak urutan supaya tiap kunjungan beda, tanpa duplikat screenshot
+  const seen = new Set();
+  games = games.filter((g) => !seen.has(g.screenshot) && seen.add(g.screenshot));
+  for (let i = games.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [games[i], games[j]] = [games[j], games[i]];
+  }
+  if (!games.length) { wrap.style.display = "none"; return; }
+  const titleEl = document.getElementById("showcase-title");
+  const captionEl = document.getElementById("showcase-caption");
+  const fillEl = document.getElementById("showcase-progress-fill");
+  const at = (i) => games[((i % games.length) + games.length) % games.length];
+  let center = 0;
 
-  wrap.innerHTML = "";
-  const slots = pos.slice(0, Math.min(3, games.length)).map((cls, i) => {
-    const g = pick();
-    shown.push(g.screenshot);
+  const makeCard = (g, posCls) => {
     const a = document.createElement("a");
     a.href = g.url;
-    a.className = cls;
+    a.className = "show-card " + posCls;
     a.setAttribute("aria-label", g.title);
     const img = document.createElement("img");
     img.src = g.screenshot;
@@ -431,26 +441,118 @@ function initHeroStack() {
     img.setAttribute("aria-hidden", "true");
     img.decoding = "async";
     img.loading = "eager";
-    if (i === 1) img.fetchPriority = "high";
-    img.addEventListener("error", () => { a.style.visibility = "hidden"; });
-    img.addEventListener("load", () => { a.style.visibility = ""; });
+    if (posCls === "pos-center") img.fetchPriority = "high";
+    const notch = document.createElement("span");
+    notch.className = "show-notch";
+    const t = document.createElement("span");
+    t.className = "show-title";
+    t.textContent = g.title;
     const wm = document.createElement("span");
     wm.className = "watermark";
     wm.textContent = "Nabilla Kh";
-    a.append(img, wm);
-    wrap.appendChild(a);
-    return { a, img, url: g.url, shot: g.screenshot, busy: false };
-  });
+    a.append(img, notch, t, wm);
+    stage.appendChild(a);
+    return { a, img, title: t, game: g };
+  };
+  // slots = [kiri, tengah, kanan]
+  let slots = games.length >= 3
+    ? [makeCard(at(-1), "pos-left"), makeCard(at(0), "pos-center"), makeCard(at(1), "pos-right")]
+    : [makeCard(at(0), "pos-center")];
+  if (games.length === 2) slots = [makeCard(at(1), "pos-left"), slots[0], makeCard(at(1), "pos-right")];
 
-  if (REDUCED || SAVE_DATA || games.length <= slots.length) return;
-  let visible = true, held = false, resumeTimer = 0, turn = 0;
-  if ("IntersectionObserver" in window)
-    new IntersectionObserver((es) => { visible = es[0].isIntersecting; },
-      { threshold: 0.15 }).observe(wrap);
-  const hold = () => { held = true; clearTimeout(resumeTimer); };
+  const setCaption = () => {
+    const g = at(center);
+    if (titleEl) {
+      titleEl.textContent = g.title;
+      titleEl.classList.remove("tick");
+      void titleEl.offsetWidth;
+      titleEl.classList.add("tick");
+    }
+    if (captionEl) captionEl.href = g.url;
+  };
+  setCaption();
+  if (REDUCED || SAVE_DATA || games.length < 3) {
+    if (fillEl) fillEl.parentElement.style.display = "none";
+    return;
+  }
+
+  const preload = (g) => { const i = new Image(); i.decoding = "async"; i.src = g.screenshot; };
+  preload(at(2)); preload(at(-2));
+
+  const loadInto = (slot, g) => {
+    const pre = new Image();
+    pre.decoding = "async";
+    const apply = () => {
+      slot.img.classList.add("swap-out");
+      setTimeout(() => {
+        slot.game = g;
+        slot.a.href = g.url;
+        slot.a.setAttribute("aria-label", g.title);
+        slot.title.textContent = g.title;
+        slot.img.src = g.screenshot; // sudah preload: tanpa kedip
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => slot.img.classList.remove("swap-out")));
+      }, 380);
+    };
+    pre.onload = apply;
+    pre.onerror = apply;
+    pre.src = g.screenshot;
+  };
+
+  let animating = false;
+  const rotate = (dir) => {
+    if (animating) return;
+    animating = true;
+    center += dir;
+    const [L, C, R] = slots;
+    if (dir > 0) {           // berikutnya: kanan naik ke tengah
+      C.a.className = "show-card pos-left";
+      R.a.className = "show-card pos-center";
+      L.a.className = "show-card pos-right";
+      slots = [C, R, L];
+      loadInto(L, at(center + 1));
+      preload(at(center + 2));
+    } else {                 // sebelumnya: kiri naik ke tengah
+      C.a.className = "show-card pos-right";
+      L.a.className = "show-card pos-center";
+      R.a.className = "show-card pos-left";
+      slots = [R, L, C];
+      loadInto(R, at(center - 1));
+      preload(at(center - 2));
+    }
+    setCaption();
+    setTimeout(() => { animating = false; }, 880);
+  };
+
+  /* timer giliran + bilah progres, bisa dijeda tanpa kehilangan sisa */
+  const INTERVAL = 3400;
+  let timer = 0, startedAt = 0, remaining = INTERVAL;
+  let visible = true, held = false;
+  const restartBar = () => {
+    if (!fillEl) return;
+    fillEl.classList.remove("run");
+    void fillEl.offsetWidth;
+    fillEl.style.animationDuration = remaining + "ms";
+    fillEl.classList.add("run");
+  };
+  const schedule = () => {
+    clearTimeout(timer);
+    if (held || !visible || document.hidden) return;
+    startedAt = Date.now();
+    restartBar();
+    timer = setTimeout(() => { remaining = INTERVAL; rotate(1); schedule(); }, remaining);
+  };
+  const pause = () => {
+    if (timer) remaining = Math.max(400, remaining - (Date.now() - startedAt));
+    clearTimeout(timer); timer = 0;
+    wrap.classList.add("held");
+  };
+  const resume = () => { wrap.classList.remove("held"); schedule(); };
+  const hold = () => { held = true; pause(); };
+  let resumeTimer = 0;
   const release = () => {
     clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(() => { held = false; }, 5000);
+    resumeTimer = setTimeout(() => { held = false; resume(); }, 4000);
   };
   wrap.addEventListener("pointerdown", hold, { passive: true });
   wrap.addEventListener("pointerup", release, { passive: true });
@@ -458,36 +560,33 @@ function initHeroStack() {
   wrap.addEventListener("mouseleave", release);
   wrap.addEventListener("focusin", hold);
   wrap.addEventListener("focusout", release);
+  document.addEventListener("visibilitychange", () =>
+    document.hidden ? pause() : (!held && resume()));
+  if ("IntersectionObserver" in window)
+    new IntersectionObserver((es) => {
+      visible = es[0].isIntersecting;
+      if (!visible) pause(); else if (!held) resume();
+    }, { threshold: 0.15 }).observe(wrap);
 
-  const swap = (slot) => {
-    if (slot.busy) return;
-    const g = pick();
-    if (!g || g.screenshot === slot.shot) return;
-    slot.busy = true;
-    const pre = new Image();
-    pre.decoding = "async";
-    pre.onload = () => {
-      slot.img.classList.add("swap-out");
-      setTimeout(() => {
-        shown[shown.indexOf(slot.shot)] = g.screenshot;
-        slot.url = g.url;
-        slot.shot = g.screenshot;
-        slot.a.href = g.url;
-        slot.a.setAttribute("aria-label", g.title);
-        slot.img.src = g.screenshot; // sudah ter-preload: tanpa kedip
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => slot.img.classList.remove("swap-out")));
-        slot.busy = false;
-      }, 340);
-    };
-    pre.onerror = () => { slot.busy = false; };
-    pre.src = g.screenshot;
+  const manual = (dir) => {
+    remaining = INTERVAL;
+    rotate(dir);
+    if (!held) schedule();
   };
-  setInterval(() => {
-    if (!visible || held || document.hidden) return;
-    swap(slots[turn % slots.length]);
-    turn++;
-  }, 3800);
+  document.getElementById("showcase-next")?.addEventListener("click", () => manual(1));
+  document.getElementById("showcase-prev")?.addEventListener("click", () => manual(-1));
+  // geser jari di panggung = ganti foto (klik biasa tetap buka game)
+  let touchX = null;
+  stage.addEventListener("touchstart", (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener("touchend", (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    touchX = null;
+    if (Math.abs(dx) > 42) manual(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // mulai berganti setelah splash selesai supaya putaran pertama terlihat
+  setTimeout(schedule, 2100);
 }
 
 /* ---------- Screenshot fade-in setelah BENAR-BENAR termuat ----------
