@@ -407,7 +407,16 @@ function initDownloadButtons() {
    berputar tiap 3,4 dtk: kanan -> tengah (besar + judul), tengah ->
    kiri, kiri meluncur ke kanan sambil ganti foto berikutnya yang
    sudah di-preload. Tombol ‹ › untuk geser manual. Berhenti saat
-   disentuh/hover/fokus, tab disembunyikan, atau di luar layar. */
+   disentuh/hover/fokus, tab disembunyikan, atau di luar layar.
+
+   Thumbnail TIDAK BOLEH kosong (bug 19 Des 2026): 5 screenshot game
+   ternyata 404. Dulu preload yang error tetap dipasang ke kartu, lalu
+   fallback global menyembunyikan img itu display:none PERMANEN —
+   slot yang pernah kena gambar rusak tidak tampil lagi walau src
+   diganti gambar bagus, sampai ketiga slot kosong semua. Sekarang:
+   data showcase sudah disaring Jekyll (file harus ada), DAN di sini
+   gambar yang gagal dimuat dibuang dari rotasi lalu slotnya diisi
+   kandidat berikutnya. Kartu tidak pernah dipasangi gambar rusak. */
 function initHeroStack() {
   const dataEl = document.getElementById("hero-games-data");
   const wrap = document.getElementById("stack-wrap");
@@ -427,8 +436,85 @@ function initHeroStack() {
   const titleEl = document.getElementById("showcase-title");
   const captionEl = document.getElementById("showcase-caption");
   const fillEl = document.getElementById("showcase-progress-fill");
+  let center = 0; // indeks games yang sedang di tengah
   const at = (i) => games[((i % games.length) + games.length) % games.length];
-  let center = 0;
+  let slots = []; // [kiri, tengah, kanan]
+
+  const setCaption = () => {
+    const g = at(center);
+    if (titleEl) {
+      titleEl.textContent = g.title;
+      titleEl.classList.remove("tick");
+      void titleEl.offsetWidth;
+      titleEl.classList.add("tick");
+    }
+    if (captionEl) captionEl.href = g.url;
+  };
+
+  /* buang game bergambar rusak dari rotasi; center tetap menunjuk
+     game tengah yang sama (atau penggantinya bila dia yang rusak) */
+  const removeBroken = (g) => {
+    const idx = games.indexOf(g);
+    if (idx < 0) return;
+    games.splice(idx, 1);
+    if (idx < center) center--;
+    if (center >= games.length) center = 0;
+    if (center < 0) center = 0;
+  };
+
+  const applyToSlot = (slot, g) => {
+    slot.game = g;
+    slot.a.href = g.url;
+    slot.a.setAttribute("aria-label", g.title);
+    slot.title.textContent = g.title;
+    slot.img.style.display = ""; // jangan warisi display:none lama
+    slot.img.src = g.screenshot; // sudah preload: tanpa kedip
+  };
+
+  /* isi slot dengan kandidat di arah dir dari tengah (+1 kanan,
+     -1 kiri, 0 tengah). Preload gagal = buang kandidat itu dan coba
+     berikutnya, BUKAN pasang gambar rusak ke kartu. */
+  const loadInto = (slot, dir, attempts) => {
+    attempts = attempts || 0;
+    if (!games.length) { wrap.style.display = "none"; return; }
+    const g = at(center + dir);
+    if (slot.game === g && slot.img.complete && slot.img.naturalWidth > 0) return;
+    const pre = new Image();
+    pre.decoding = "async";
+    pre.onload = () => {
+      const hadImg = slot.img.complete && slot.img.naturalWidth > 0;
+      if (hadImg) slot.img.classList.add("swap-out");
+      setTimeout(() => {
+        applyToSlot(slot, g);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => slot.img.classList.remove("swap-out")));
+      }, hadImg ? 380 : 0);
+    };
+    pre.onerror = () => {
+      removeBroken(g);
+      if (attempts < 24 && games.length) loadInto(slot, dir, attempts + 1);
+    };
+    pre.src = g.screenshot;
+  };
+
+  /* img kartu sendiri yang error (mis. gambar awal 404 / jaringan):
+     buang game itu, isi ulang slot sesuai posisinya sekarang */
+  const repairSlot = (slot) => {
+    if (!slot.game || slot.repairing) return;
+    slot.repairing = true;
+    slot.a.classList.remove("img-ok");
+    const role = slots.indexOf(slot); // 0 kiri, 1 tengah, 2 kanan
+    removeBroken(slot.game);
+    if (!games.length) { wrap.style.display = "none"; return; }
+    if (role === 1) {
+      loadInto(slot, 0);
+      if (slots[2]) loadInto(slots[2], 1); // kanan lama = tengah baru
+      setCaption();
+    } else if (role === 0) loadInto(slot, -1);
+    else if (role === 2) loadInto(slot, 1);
+    else loadInto(slot, 0);
+    setTimeout(() => { slot.repairing = false; }, 900);
+  };
 
   const makeCard = (g, posCls) => {
     const a = document.createElement("a");
@@ -436,7 +522,6 @@ function initHeroStack() {
     a.className = "show-card " + posCls;
     a.setAttribute("aria-label", g.title);
     const img = document.createElement("img");
-    img.src = g.screenshot;
     img.alt = "";
     img.setAttribute("aria-hidden", "true");
     img.decoding = "async";
@@ -450,26 +535,20 @@ function initHeroStack() {
     const wm = document.createElement("span");
     wm.className = "watermark";
     wm.textContent = "Nabilla Kh";
+    const slot = { a, img, title: t, game: g, repairing: false };
+    // handler dipasang SEBELUM src supaya error 404 tidak terlewat
+    img.addEventListener("load", () => a.classList.add("img-ok"));
+    img.addEventListener("error", () => repairSlot(slot));
+    img.src = g.screenshot;
     a.append(img, notch, t, wm);
     stage.appendChild(a);
-    return { a, img, title: t, game: g };
+    return slot;
   };
-  // slots = [kiri, tengah, kanan]
-  let slots = games.length >= 3
+  slots = games.length >= 3
     ? [makeCard(at(-1), "pos-left"), makeCard(at(0), "pos-center"), makeCard(at(1), "pos-right")]
     : [makeCard(at(0), "pos-center")];
   if (games.length === 2) slots = [makeCard(at(1), "pos-left"), slots[0], makeCard(at(1), "pos-right")];
 
-  const setCaption = () => {
-    const g = at(center);
-    if (titleEl) {
-      titleEl.textContent = g.title;
-      titleEl.classList.remove("tick");
-      void titleEl.offsetWidth;
-      titleEl.classList.add("tick");
-    }
-    if (captionEl) captionEl.href = g.url;
-  };
   setCaption();
   if (REDUCED || SAVE_DATA || games.length < 3) {
     if (fillEl) fillEl.parentElement.style.display = "none";
@@ -479,45 +558,25 @@ function initHeroStack() {
   const preload = (g) => { const i = new Image(); i.decoding = "async"; i.src = g.screenshot; };
   preload(at(2)); preload(at(-2));
 
-  const loadInto = (slot, g) => {
-    const pre = new Image();
-    pre.decoding = "async";
-    const apply = () => {
-      slot.img.classList.add("swap-out");
-      setTimeout(() => {
-        slot.game = g;
-        slot.a.href = g.url;
-        slot.a.setAttribute("aria-label", g.title);
-        slot.title.textContent = g.title;
-        slot.img.src = g.screenshot; // sudah preload: tanpa kedip
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => slot.img.classList.remove("swap-out")));
-      }, 380);
-    };
-    pre.onload = apply;
-    pre.onerror = apply;
-    pre.src = g.screenshot;
-  };
-
   let animating = false;
   const rotate = (dir) => {
-    if (animating) return;
+    if (animating || games.length < 3) return;
     animating = true;
-    center += dir;
+    center = ((center + dir) % games.length + games.length) % games.length;
     const [L, C, R] = slots;
     if (dir > 0) {           // berikutnya: kanan naik ke tengah
-      C.a.className = "show-card pos-left";
-      R.a.className = "show-card pos-center";
-      L.a.className = "show-card pos-right";
+      C.a.className = "show-card pos-left" + (C.a.classList.contains("img-ok") ? " img-ok" : "");
+      R.a.className = "show-card pos-center" + (R.a.classList.contains("img-ok") ? " img-ok" : "");
+      L.a.className = "show-card pos-right" + (L.a.classList.contains("img-ok") ? " img-ok" : "");
       slots = [C, R, L];
-      loadInto(L, at(center + 1));
+      loadInto(L, 1);
       preload(at(center + 2));
     } else {                 // sebelumnya: kiri naik ke tengah
-      C.a.className = "show-card pos-right";
-      L.a.className = "show-card pos-center";
-      R.a.className = "show-card pos-left";
+      C.a.className = "show-card pos-right" + (C.a.classList.contains("img-ok") ? " img-ok" : "");
+      L.a.className = "show-card pos-center" + (L.a.classList.contains("img-ok") ? " img-ok" : "");
+      R.a.className = "show-card pos-left" + (R.a.classList.contains("img-ok") ? " img-ok" : "");
       slots = [R, L, C];
-      loadInto(R, at(center - 1));
+      loadInto(R, -1);
       preload(at(center - 2));
     }
     setCaption();
@@ -596,20 +655,27 @@ function initImageLoaded() {
   document.querySelectorAll(".screen img,.ig-slide img").forEach((img) => {
     const box = img.closest(".screen,.ig-slide");
     const done = () => box?.classList.add("img-loaded");
+    const broken = () => { done(); img.style.display = "none"; box?.classList.add("img-broken"); };
     if (img.complete) {
       done();
-      if (!img.naturalWidth && img.src) img.style.display = "none";
+      if (!img.naturalWidth && img.src) broken();
     } else {
       img.addEventListener("load", done, { once: true });
-      img.addEventListener("error", () => { done(); img.style.display = "none"; }, { once: true });
+      img.addEventListener("error", broken, { once: true });
     }
   });
 }
 function initImageFallback() {
   document.querySelectorAll("img:not(#lightbox-img)").forEach((img) => {
-    img.addEventListener("error", () => {
-      if (!img.closest(".stack-phone")) img.style.display = "none";
-    });
+    const hide = () => {
+      // showcase + stack lama memperbaiki gambarnya sendiri: jangan
+      // disembunyikan permanen di sini (itu biang thumbnail kosong)
+      if (img.closest(".stack-phone,.show-card")) return;
+      img.style.display = "none";
+      img.closest(".screen,.ig-slide")?.classList.add("img-broken");
+    };
+    if (img.complete && !img.naturalWidth && img.src) hide();
+    img.addEventListener("error", hide);
   });
 }
 function initImageProtection() {

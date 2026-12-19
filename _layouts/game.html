@@ -15,6 +15,7 @@ layout: default
               {% capture slide_src %}{% if shot contains '://' %}{{ shot }}{% else %}{{ shot | relative_url }}{% endif %}{% endcapture %}
               <div class="ig-slide">
                 <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }} {{ forloop.index }}" decoding="async" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+                <span class="screen-fallback"><span aria-hidden="true">♥</span><span>{{ page.title | escape }}</span><small>SCREENSHOT MENYUSUL</small></span>
                 <span class="watermark">Nabilla Kh</span>
                 <span class="protect-layer"></span>
                 <button type="button" class="preview-btn" data-preview-src="{{ slide_src | strip }}" aria-label="Perbesar screenshot">
@@ -26,6 +27,7 @@ layout: default
             {% capture slide_src %}{% if page.screenshot contains '://' %}{{ page.screenshot }}{% else %}{{ page.screenshot | relative_url }}{% endif %}{% endcapture %}
             <div class="ig-slide">
               <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }}" loading="eager" fetchpriority="high" decoding="async">
+              <span class="screen-fallback"><span aria-hidden="true">♥</span><span>{{ page.title | escape }}</span><small>SCREENSHOT MENYUSUL</small></span>
               <span class="watermark">Nabilla Kh</span>
               <span class="protect-layer"></span>
               <button type="button" class="preview-btn" data-preview-src="{{ slide_src | strip }}" aria-label="Perbesar screenshot">
@@ -109,6 +111,7 @@ layout: default
         <div class="phone-frame">
           <div class="screen">
             <img src="{{ rel_src | strip }}" alt="Screenshot {{ game.title | escape }}" loading="lazy" decoding="async">
+            <span class="screen-fallback"><span aria-hidden="true">♥</span><span>{{ game.title | escape }}</span><small>SCREENSHOT MENYUSUL</small></span>
             <span class="watermark">Nabilla Kh</span>
             <span class="protect-layer"></span>
           </div>

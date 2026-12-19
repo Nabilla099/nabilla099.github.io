@@ -46,13 +46,30 @@ title: Beranda
 
 <script type="application/json" id="hero-games-data">
 [
+{% assign hero_first = true %}
 {% for game in games %}
+{% comment %} Showcase HANYA game yang file screenshot-nya benar ada di
+     repo (atau URL eksternal) — dulu game bergambar 404 ikut masuk
+     rotasi dan showcase jadi kartu kosong tanpa thumbnail. {% endcomment %}
+{% assign shot_ok = false %}
+{% if game.screenshot contains '://' %}
+  {% assign shot_ok = true %}
+{% elsif game.screenshot %}
+  {% assign shot_rel = game.screenshot | remove_first: "/" %}
+  {% assign shot_file = site.static_files | where: "path", game.screenshot | first %}
+  {% unless shot_file %}{% assign shot_file = site.static_files | where: "path", shot_rel | first %}{% endunless %}
+  {% if shot_file %}{% assign shot_ok = true %}{% endif %}
+{% endif %}
+{% if shot_ok %}
 {% capture shot_src %}{% if game.screenshot contains '://' %}{{ game.screenshot }}{% else %}{{ game.screenshot | relative_url }}{% endif %}{% endcapture %}
+{% unless hero_first %},{% endunless %}
 {
   "title": {{ game.title | jsonify }},
   "url": {{ game.url | relative_url | jsonify }},
   "screenshot": {{ shot_src | strip | jsonify }}
-}{% unless forloop.last %},{% endunless %}
+}
+{% assign hero_first = false %}
+{% endif %}
 {% endfor %}
 ]
 </script>
@@ -84,6 +101,7 @@ title: Beranda
       <div class="phone-frame">
         <div class="screen">
           <img src="{{ card_src | strip }}" alt="Screenshot {{ game.title | escape }}" decoding="async" {% if forloop.index <= 4 %}loading="eager" fetchpriority="high"{% else %}loading="lazy" fetchpriority="low"{% endif %}>
+          <span class="screen-fallback"><span aria-hidden="true">♥</span><span>{{ game.title | escape }}</span><small>SCREENSHOT MENYUSUL</small></span>
           <span class="watermark">Nabilla Kh</span>
           <span class="protect-layer"></span>
         </div>

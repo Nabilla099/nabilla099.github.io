@@ -472,3 +472,17 @@ html.splash-on .showcase{animation:fadeUp .8s cubic-bezier(.22,1,.36,1) 1.86s bo
   .pos-center img{transform:none}
 }
 .show-card .watermark{top:10px;right:10px;bottom:auto}
+/* placeholder selama thumbnail termuat / bila gambar gagal: kartu
+   tidak pernah tampil kosong polos */
+.show-card::before{content:"♥";position:absolute;inset:0;display:grid;place-items:center;
+  font-size:72px;color:var(--pink-soft);transition:opacity .4s ease}
+.show-card img{z-index:1}
+.show-card.img-ok::before{opacity:0}
+.screen-fallback{display:none}
+.screen.img-broken .screen-fallback,.ig-slide.img-broken .screen-fallback{
+  position:absolute;inset:0;z-index:1;display:grid;place-content:center;gap:6px;
+  text-align:center;padding:18px;color:var(--pink-deep);
+  font:800 17px/1.25 var(--f-d);background:linear-gradient(165deg,var(--pink-pale),#fff)}
+.screen.img-broken .screen-fallback small,.ig-slide.img-broken .screen-fallback small{
+  font:700 10px var(--f-m);letter-spacing:.1em;color:var(--muted)}
+.ig-slide.img-broken .preview-btn{display:none}
