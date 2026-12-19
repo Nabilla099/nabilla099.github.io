@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initHeroStack();
   initImageFallback();
   initImageProtection();
+  initReveal();
 });
 
 /* ---------- Splash ---------- */
@@ -311,4 +312,194 @@ function initImageFallback() {
 function initImageProtection() {
   document.addEventListener("contextmenu", (e) => { if (e.target.tagName === "IMG") e.preventDefault(); });
   document.addEventListener("dragstart", (e) => { if (e.target.tagName === "IMG") e.preventDefault(); });
+}
+
+
+/* ---------- Animasi 2D ringan: muncul halus saat scroll ----------
+   Hanya transform/opacity. Tanpa IntersectionObserver / reduced-motion:
+   semua langsung terlihat. */
+function initReveal() {
+  const els = document.querySelectorAll(
+    ".section-head, .game-card, .stat, .desc-box, .detail-gallery, .detail-info, .chip-filter"
+  );
+  if (!els.length) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+  els.forEach((el, i) => {
+    el.classList.add("reveal");
+    el.style.transitionDelay = (i % 4) * 60 + "ms";
+    io.observe(el);
+  });
+  // Jaga-jaga: jangan sampai ada yang tersembunyi selamanya.
+  setTimeout(() => els.forEach((el) => el.classList.add("in")), 3500);
+}
+
+/* ============================================================
+   Paket animasi lengkap responsif (19 Des 2026)
+   Ringan 2D saja. Semua mati bila prefers-reduced-motion,
+   dikurangi bila Save-Data. Tilt hanya mouse/pointer halus.
+   ============================================================ */
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.addEventListener("DOMContentLoaded", () => {
+  if (navigator.connection && navigator.connection.saveData)
+    document.body.classList.add("save-data");
+  initScrollFx();
+  initRipple();
+  initCountUp();
+  initTilt();
+  initImageLoaded();
+  initCarouselAuto();
+  if (!REDUCED) initCardPop();
+});
+
+/* Bilah progres scroll + bayangan header + tombol ke atas */
+function initScrollFx() {
+  const bar = document.createElement("div");
+  bar.className = "scroll-progress";
+  bar.setAttribute("aria-hidden", "true");
+  document.body.appendChild(bar);
+  const top = document.createElement("button");
+  top.type = "button";
+  top.className = "to-top";
+  top.textContent = "↑";
+  top.setAttribute("aria-label", "Kembali ke atas");
+  top.addEventListener("click", () =>
+    window.scrollTo({ top: 0, behavior: REDUCED ? "auto" : "smooth" }));
+  document.body.appendChild(top);
+  const header = document.querySelector(".site-header");
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      bar.style.width = (max > 0 ? (scrollY / max) * 100 : 0) + "%";
+      header?.classList.toggle("scrolled", scrollY > 24);
+      top.classList.toggle("show", scrollY > 600);
+      ticking = false;
+    });
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+}
+
+/* Ripple sentuh/klik */
+function initRipple() {
+  if (REDUCED) return;
+  document.addEventListener("pointerdown", (e) => {
+    const el = e.target.closest(".btn,.chip-btn,.page-btn,.back-link,.desc-toggle");
+    if (!el || el.disabled) return;
+    const r = el.getBoundingClientRect();
+    const d = Math.max(r.width, r.height);
+    const s = document.createElement("span");
+    s.className = "ripple";
+    s.style.width = s.style.height = d + "px";
+    s.style.left = e.clientX - r.left - d / 2 + "px";
+    s.style.top = e.clientY - r.top - d / 2 + "px";
+    el.appendChild(s);
+    setTimeout(() => s.remove(), 600);
+  }, { passive: true });
+}
+
+/* Angka statistik hitung naik saat terlihat */
+function initCountUp() {
+  const els = document.querySelectorAll(".stat strong");
+  if (!els.length) return;
+  const run = (el) => {
+    const m = el.textContent.trim().match(/^(\d+)(.*)$/);
+    if (!m || REDUCED) return;
+    const target = +m[1], suffix = m[2] || "";
+    if (!target) return;
+    const t0 = performance.now(), dur = 900;
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))) + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  if (!("IntersectionObserver" in window)) { els.forEach(run); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { run(e.target); io.unobserve(e.target); }
+  }), { threshold: 0.4 });
+  els.forEach((el) => io.observe(el));
+}
+
+/* Tilt kartu mengikuti mouse (desktop saja, maks 5 derajat) */
+function initTilt() {
+  if (REDUCED || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+  document.querySelectorAll(".game-card").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.classList.add("tilting");
+      card.style.transform =
+        `translateY(-6px) rotateX(${(-y * 5).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg)`;
+    });
+    card.addEventListener("pointerleave", () => {
+      card.classList.remove("tilting");
+      card.style.transform = "";
+    });
+  });
+}
+
+/* Screenshot: shimmer berhenti + gambar fade-in setelah termuat */
+function initImageLoaded() {
+  document.querySelectorAll(".screen img,.ig-slide img").forEach((img) => {
+    const box = img.closest(".screen,.ig-slide");
+    const done = () => box?.classList.add("img-loaded");
+    if (img.complete && img.naturalWidth) done();
+    else {
+      img.addEventListener("load", done, { once: true });
+      img.addEventListener("error", done, { once: true });
+      setTimeout(done, 4000); // jangan shimmer selamanya
+    }
+  });
+}
+
+/* Carousel detail: geser otomatis, berhenti saat disentuh/hover */
+function initCarouselAuto() {
+  const track = document.querySelector(".ig-track");
+  if (!track || REDUCED || track.children.length < 2) return;
+  let paused = false;
+  ["pointerdown", "touchstart", "mouseenter"].forEach((ev) =>
+    track.addEventListener(ev, () => { paused = true; }, { passive: true }));
+  ["pointerup", "touchend", "mouseleave"].forEach((ev) =>
+    track.addEventListener(ev, () => { setTimeout(() => { paused = false; }, 4000); }, { passive: true }));
+  setInterval(() => {
+    if (paused || document.hidden) return;
+    const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    const next = (i + 1) % track.children.length;
+    track.scrollTo({ left: next * track.clientWidth, behavior: "smooth" });
+  }, 4200);
+}
+
+/* Kartu muncul berurutan tiap hasil cari/filter/pagination berubah */
+function initCardPop() {
+  const grid = document.getElementById("game-grid");
+  if (!grid) return;
+  let first = true, busy = false;
+  const pop = () => {
+    if (busy) return;
+    if (first) { first = false; return; } // muat awal pakai reveal scroll
+    busy = true;
+    let n = 0;
+    grid.querySelectorAll(".game-card").forEach((c) => {
+      if (c.style.display === "none") return;
+      c.classList.remove("pop");
+      void c.offsetWidth;
+      c.style.animationDelay = Math.min(n++, 8) * 45 + "ms";
+      c.classList.add("pop");
+    });
+    requestAnimationFrame(() => { busy = false; });
+  };
+  new MutationObserver(pop).observe(grid, {
+    attributes: true, subtree: true, attributeFilter: ["style"],
+  });
 }
