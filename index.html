@@ -34,7 +34,7 @@ title: Beranda
   </div>
 </section>
 
-<div class="marquee" aria-hidden="true"><div class="marquee-track"><span>♥ GAME JAVA J2ME</span><span>✦ TERJEMAHAN BAHASA INDONESIA</span><span>♥ SIAP DIMAINKAN</span><span>✦ SCREENSHOT + DESKRIPSI LENGKAP</span><span>♥ GAME JAVA J2ME</span><span>✦ TERJEMAHAN BAHASA INDONESIA</span><span>♥ SIAP DIMAINKAN</span><span>✦ SCREENSHOT + DESKRIPSI LENGKAP</span></div></div>
+<div class="marquee" aria-hidden="true"><div class="marquee-track"><div class="marquee-group"><span>♥ GAME JAVA J2ME</span><span>✦ TERJEMAHAN BAHASA INDONESIA</span><span>♥ SIAP DIMAINKAN</span><span>✦ SCREENSHOT + DESKRIPSI LENGKAP</span></div><div class="marquee-group"><span>♥ GAME JAVA J2ME</span><span>✦ TERJEMAHAN BAHASA INDONESIA</span><span>♥ SIAP DIMAINKAN</span><span>✦ SCREENSHOT + DESKRIPSI LENGKAP</span></div></div></div>
 
 <script type="application/json" id="hero-games-data">
 [
@@ -54,28 +54,28 @@ title: Beranda
     <h2>Kategori</h2>
   </div>
   <div class="chip-filter" id="chip-filter">
-    <button type="button" class="chip-btn active" data-filter="all">Semua</button>
+    <button type="button" class="chip-btn active" data-filter="all" aria-pressed="true">Semua</button>
     {% for c in all_cats %}
       {% assign cat_name = c | strip %}
-      {% if cat_name != "" %}<button type="button" class="chip-btn" data-filter="{{ cat_name | escape }}">{{ cat_name }}</button>{% endif %}
+      {% if cat_name != "" %}<button type="button" class="chip-btn" data-filter="{{ cat_name | escape }}" aria-pressed="false">{{ cat_name }}</button>{% endif %}
     {% endfor %}
   </div>
 
-  <div class="section-head">
+  <div class="section-head" id="koleksi">
     <h2>Koleksi Game</h2>
-    <span class="section-sub" id="result-count">{{ games | size }} game ditemukan</span>
+    <span class="section-sub" id="result-count" aria-live="polite">{{ games | size }} game ditemukan</span>
   </div>
 
   <div class="game-grid" id="game-grid">
     {% for game in games %}
     {% assign game_cats_str = game.category | default: "" | replace: ", ", "," %}
     <a class="game-card" href="{{ game.url | relative_url }}"
-       data-search="{{ game.title | append: ' ' | append: game.category | downcase | escape }}"
+       data-search="{{ game.title | append: ' ' | append: game.category | append: ' ' | append: game.resolution | append: ' ' | append: game.description | strip_newlines | truncate: 240 | downcase | escape }}"
        data-category="{{ game_cats_str | escape }}">
       {% capture card_src %}{% if game.screenshot contains '://' %}{{ game.screenshot }}{% else %}{{ game.screenshot | relative_url }}{% endif %}{% endcapture %}
       <div class="phone-frame">
         <div class="screen">
-          <img src="{{ card_src | strip }}" alt="Screenshot {{ game.title | escape }}" loading="lazy" decoding="async" fetchpriority="low">
+          <img src="{{ card_src | strip }}" alt="Screenshot {{ game.title | escape }}" decoding="async" {% if forloop.index <= 4 %}loading="eager" fetchpriority="high"{% else %}loading="lazy" fetchpriority="low"{% endif %}>
           <span class="watermark">Nabilla Kh</span>
           <span class="protect-layer"></span>
         </div>

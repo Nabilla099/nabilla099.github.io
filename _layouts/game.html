@@ -14,7 +14,7 @@ layout: default
             {% for shot in shots %}
               {% capture slide_src %}{% if shot contains '://' %}{{ shot }}{% else %}{{ shot | relative_url }}{% endif %}{% endcapture %}
               <div class="ig-slide">
-                <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }} {{ forloop.index }}" loading="lazy" decoding="async">
+                <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }} {{ forloop.index }}" decoding="async" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}>
                 <span class="watermark">Nabilla Kh</span>
                 <span class="protect-layer"></span>
                 <button type="button" class="preview-btn" data-preview-src="{{ slide_src | strip }}" aria-label="Perbesar screenshot">
@@ -25,7 +25,7 @@ layout: default
           {% elsif page.screenshot %}
             {% capture slide_src %}{% if page.screenshot contains '://' %}{{ page.screenshot }}{% else %}{{ page.screenshot | relative_url }}{% endif %}{% endcapture %}
             <div class="ig-slide">
-              <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }}" loading="lazy" decoding="async">
+              <img src="{{ slide_src | strip }}" alt="Screenshot {{ page.title | escape }}" loading="eager" fetchpriority="high" decoding="async">
               <span class="watermark">Nabilla Kh</span>
               <span class="protect-layer"></span>
               <button type="button" class="preview-btn" data-preview-src="{{ slide_src | strip }}" aria-label="Perbesar screenshot">
@@ -73,7 +73,7 @@ layout: default
       <section class="desc-box" id="desc-box">
         <div class="desc-head"><strong>Deskripsi</strong><span class="section-sub">Bahasa Indonesia</span></div>
         <div class="desc-body" id="desc-body">{{ page.description | escape }}</div>
-        <button type="button" class="desc-toggle" id="desc-toggle" aria-expanded="false" hidden>Baca selengkapnya ▾</button>
+        <button type="button" class="desc-toggle" id="desc-toggle" aria-expanded="false" hidden>Baca selengkapnya <span class="chev" aria-hidden="true">▾</span></button>
       </section>
       <noscript><style>.desc-collapsed .desc-body{max-height:none;overflow:visible}</style></noscript>
       {% endif %}
@@ -117,7 +117,7 @@ layout: default
           <h3>{{ game.title }}</h3>
           <div class="meta">
             {% if game.resolution %}<span>{{ game.resolution }}</span>{% endif %}
-            {% if game.category %}<span>{{ game.category }}</span>{% endif %}
+            {% assign rel_cats = game.category | replace: ", ", "," | split: "," %}{% for rc in rel_cats %}{% assign rc_name = rc | strip %}{% if rc_name != "" %}<span>{{ rc_name }}</span>{% endif %}{% endfor %}
           </div>
         </div>
       </a>
