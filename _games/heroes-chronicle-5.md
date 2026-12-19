@@ -11,7 +11,7 @@ screenshots:
   - "/assets/img/games/heroes-chronicle-5/1.png"
   - "/assets/img/games/heroes-chronicle-5/2.png"
   - "/assets/img/games/heroes-chronicle-5/3.png"
-download: "https://sfile.co/ixppI5XfZgl"
+download: "https://gofile.io/d/3OgWLk99"
 downloads:
   - label: "Game"
     url: "https://sfile.co/ixppI5XfZgl"
